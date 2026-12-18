@@ -20,9 +20,15 @@ BLEGateway = ble_gateway_ns.class_(
     "BLEGateway", esp32_ble_tracker.ESPBTDeviceListener, cg.Component
 )
 
+# ESPHome moved the shared BLE device type to ble_device_base.
+ble_device_base_ns = cg.esphome_ns.namespace("ble_device_base")
+ESPBTDevice = ble_device_base_ns.class_("ESPBTDevice")
+ESPBTDeviceConstRef = ESPBTDevice.operator("const&")
+
 # Triggers
 BLEGatewayBLEAdvertiseTrigger = ble_gateway_ns.class_(
-    "BLEGatewayBLEAdvertiseTrigger", automation.Trigger.template(cg.std_string),
+    "BLEGatewayBLEAdvertiseTrigger",
+    automation.Trigger.template(ESPBTDeviceConstRef, cg.std_string),
 )
 
 CONFIG_SCHEMA = cv.Schema(
@@ -39,7 +45,9 @@ CONFIG_SCHEMA = cv.Schema(
         ),
         cv.Required(CONF_ON_BLE_ADVERTISE): automation.validate_automation(
             {
-                cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(BLEGatewayBLEAdvertiseTrigger),
+                cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(
+                    BLEGatewayBLEAdvertiseTrigger
+                ),
             }
         ),
     }
@@ -53,8 +61,22 @@ async def to_code(config):
 
     cg.add(var.set_discovery(config[CONF_DISCOVERY]))
     if config.get(CONF_DEVICES):
-      cg.add(var.set_devices("".join(f"{str(conf[CONF_MAC_ADDRESS]).replace(':', '')}" for conf in config[CONF_DEVICES])))
+        cg.add(
+            var.set_devices(
+                "".join(
+                    f"{str(conf[CONF_MAC_ADDRESS]).replace(':', '')}"
+                    for conf in config[CONF_DEVICES]
+                )
+            )
+        )
 
     for conf in config.get(CONF_ON_BLE_ADVERTISE):
         trigger = cg.new_Pvariable(conf[CONF_TRIGGER_ID], var)
-        await automation.build_automation(trigger, [(esp32_ble_tracker.ESPBTDeviceConstRef, "x"), (cg.std_string, "packet")], conf)
+        await automation.build_automation(
+            trigger,
+            [
+                (ESPBTDeviceConstRef, "x"),
+                (cg.std_string, "packet"),
+            ],
+            conf,
+        )
