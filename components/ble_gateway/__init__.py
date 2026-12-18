@@ -23,7 +23,7 @@ BLEGateway = ble_gateway_ns.class_(
 # ESPHome moved the shared BLE device type to ble_device_base.
 ble_device_base_ns = cg.esphome_ns.namespace("ble_device_base")
 ESPBTDevice = ble_device_base_ns.class_("ESPBTDevice")
-ESPBTDeviceConstRef = ESPBTDevice.operator("const&")
+ESPBTDeviceConstRef = ESPBTDevice.operator("const").operator("ref")
 
 # Triggers
 BLEGatewayBLEAdvertiseTrigger = ble_gateway_ns.class_(
